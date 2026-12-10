@@ -28,7 +28,7 @@ function printReport(title: string, headers: string[], rows: (string|number)[][]
     table{width:100%;border-collapse:collapse;font-size:10px;margin-top:8px;table-layout:fixed;overflow-wrap:anywhere}
     thead{display:table-header-group}th{background:#173b63;color:white;font-weight:700;text-align:left;padding:8px 7px;border:1px solid #173b63;overflow-wrap:anywhere}
     td{padding:8px 7px;border:1px solid #d9e0e7;vertical-align:top;overflow-wrap:anywhere;word-break:break-word}tbody tr:nth-child(even){background:#f5f8fb}tbody:empty:after{content:'Tidak ada data untuk periode yang dipilih';display:table-cell;padding:16px;text-align:center;color:#64748b}
-    .sign-page{break-before:page;page-break-before:always;min-height:180mm;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:8mm}.signatures{display:grid;grid-template-columns:1fr 1fr;gap:60px;margin:0 24px 0;break-inside:avoid;page-break-inside:avoid}
+    .sign-page{margin-top:24px;break-inside:avoid;page-break-inside:avoid;padding-bottom:4mm}.signatures{display:grid;grid-template-columns:1fr 1fr;gap:60px;margin:0 24px 0;break-inside:avoid;page-break-inside:avoid}
     .sign{text-align:center;color:#374151}.sign-title{font-weight:700;font-size:10px}.sign-space{height:62px}.sign-line{border-top:1px solid #64748b;padding-top:5px;max-width:220px;margin:0 auto}
     .foot{border-top:1px solid #d9e0e7;margin-top:20px;padding-top:7px;display:flex;justify-content:space-between;color:#64748b;font-size:8px}
     @media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact}.no-break{break-inside:avoid}}
