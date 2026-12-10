@@ -7,20 +7,40 @@ type ReportType = 'bookings'|'payments'|'checkins'|'customers';
 type PeriodType = 'day'|'month'|'year';
 
 function printReport(title: string, headers: string[], rows: (string|number)[][], summary: string[]) {
-  const popup = window.open('', '_blank', 'width=1000,height=750');
+  const popup = window.open('', '_blank', 'width=1100,height=800');
   if (!popup) {
-    alert('Izinkan pop-up browser untuk membuat PDF. Setelah halaman cetak terbuka, pilih Save as PDF.');
+    alert('Izinkan pop-up browser untuk mencetak laporan. Pada dialog cetak, pilih Save as PDF.');
     return;
   }
   const safe = (value: string|number) => String(value).replace(/[&<>"]/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[char] || char));
-  popup.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${safe(title)}</title>
-  <style>body{font-family:Arial,sans-serif;color:#172033;padding:28px}h1{font-size:22px;margin-bottom:5px}p{color:#555;font-size:12px}.summary{display:flex;gap:24px;margin:20px 0}.summary div{padding:12px;border:1px solid #ddd;border-radius:8px}table{width:100%;border-collapse:collapse;font-size:11px;margin-top:18px}th,td{border:1px solid #ddd;padding:8px;text-align:left}th{background:#f1f4f8}footer{margin-top:24px;font-size:10px;color:#777}@media print{body{padding:0}}</style></head><body>
-  <h1>SportBooking — ${safe(title)}</h1><p>Dicetak: ${safe(new Date().toLocaleString('id-ID'))}</p>
-  <div class="summary">${summary.map(s=>'<div>'+safe(s)+'</div>').join('')}</div>
+  const printedAt = new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' });
+  popup.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>${safe(title)}</title>
+  <style>
+    @page{size:A4 landscape;margin:14mm}
+    *{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;color:#1f2937;margin:0;font-size:10px}
+    .masthead{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #173b63;padding:0 0 13px;margin-bottom:16px}
+    .brand{font-size:22px;font-weight:800;letter-spacing:.6px;color:#173b63}.subtitle{font-size:10px;color:#64748b;margin-top:4px}
+    .docmeta{text-align:right;color:#475569;line-height:1.6}.heading{font-size:17px;font-weight:700;margin:0 0 5px;color:#172033}
+    .period{font-size:11px;color:#475569;margin-bottom:14px}
+    .summary{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:12px 0 18px}
+    .metric{border:1px solid #d8e0e8;border-radius:4px;padding:9px 11px}.metric-label{font-size:9px;color:#64748b;text-transform:uppercase;letter-spacing:.4px}.metric-value{font-size:13px;font-weight:700;color:#173b63;margin-top:5px}
+    table{width:100%;border-collapse:collapse;font-size:9px;margin-top:8px;table-layout:auto}
+    thead{display:table-header-group}th{background:#173b63;color:white;font-weight:700;text-align:left;padding:8px 7px;border:1px solid #173b63}
+    td{padding:7px;border:1px solid #d9e0e7;vertical-align:top;word-break:break-word}tbody tr:nth-child(even){background:#f5f8fb}
+    .signatures{display:grid;grid-template-columns:1fr 1fr;gap:60px;margin:30px 24px 0;page-break-inside:avoid}
+    .sign{text-align:center;color:#374151}.sign-title{font-weight:700;font-size:10px}.sign-space{height:62px}.sign-line{border-top:1px solid #64748b;padding-top:5px;max-width:220px;margin:0 auto}
+    .foot{border-top:1px solid #d9e0e7;margin-top:20px;padding-top:7px;display:flex;justify-content:space-between;color:#64748b;font-size:8px}
+    @media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact}.no-break{break-inside:avoid}}
+  </style></head><body>
+  <header class="masthead"><div><div class="brand">COURTSPACE</div><div class="subtitle">Sistem Manajemen Booking & Lapangan</div></div><div class="docmeta"><strong>DOKUMEN LAPORAN RESMI</strong><br>Dicetak: ${safe(printedAt)}<br>Status: Rekap data aplikasi</div></header>
+  <h1 class="heading">${safe(title)}</h1><div class="period">Periode laporan: ${safe(summary[0]?.replace('Periode: ','') || '-'} • Data disusun berdasarkan catatan transaksi dan booking pada sistem.</div>
+  <section class="summary">${summary.slice(1).map(s=>{const parts=s.split(':');return '<div class="metric"><div class="metric-label">'+safe(parts[0]||'Ringkasan')+'</div><div class="metric-value">'+safe(parts.slice(1).join(':').trim())+'</div></div>';}).join('')}</section>
   <table><thead><tr>${headers.map(h=>'<th>'+safe(h)+'</th>').join('')}</tr></thead><tbody>
   ${rows.map(row=>'<tr>'+row.map(cell=>'<td>'+safe(cell)+'</td>').join('')+'</tr>').join('')}
-  </tbody></table><footer>Laporan dibuat dari data aplikasi SportBooking.</footer>
-  <script>window.onload=()=>window.print();</script></body></html>`);
+  </tbody></table>
+  <section class="signatures no-break"><div class="sign"><div class="sign-title">Petugas</div><div class="sign-space"></div><div class="sign-line">( __________________________ )</div></div><div class="sign"><div class="sign-title">Owner / Pemilik</div><div class="sign-space"></div><div class="sign-line">( __________________________ )</div></div></section>
+  <div class="foot"><span>COURTSPACE • Laporan internal untuk administrasi</span><span>Dokumen dicetak dari sistem • Mohon verifikasi sebelum disahkan</span></div>
+  <script>window.onload=()=>{setTimeout(()=>window.print(),250)};</script></body></html>`);
   popup.document.close();
 }
 
