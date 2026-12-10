@@ -33,7 +33,7 @@ function printReport(title: string, headers: string[], rows: (string|number)[][]
     @media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact}.no-break{break-inside:avoid}}
   </style></head><body>
   <header class="masthead"><div><div class="brand">COURTSPACE</div><div class="subtitle">Sistem Manajemen Booking & Lapangan</div></div><div class="docmeta"><strong>DOKUMEN LAPORAN RESMI</strong><br>Dicetak: ${safe(printedAt)}<br>Status: Rekap data aplikasi</div></header>
-  <h1 class="heading">${safe(title)}</h1><div class="period">Periode laporan: ${safe(summary[0]?.replace('Periode: ','') || '-'} • Data disusun berdasarkan catatan transaksi dan booking pada sistem.</div>
+  <h1 class="heading">${safe(title)}</h1><div class="period">Periode laporan: ${safe(summary[0]?.replace('Periode: ','') || '-')} • Data disusun berdasarkan catatan transaksi dan booking pada sistem.</div>
   <section class="summary">${summary.slice(1).map(s=>{const parts=s.split(':');return '<div class="metric"><div class="metric-label">'+safe(parts[0]||'Ringkasan')+'</div><div class="metric-value">'+safe(parts.slice(1).join(':').trim())+'</div></div>';}).join('')}</section>
   <table><thead><tr>${headers.map(h=>'<th>'+safe(h)+'</th>').join('')}</tr></thead><tbody>
   ${rows.map(row=>'<tr>'+row.map(cell=>'<td>'+safe(cell)+'</td>').join('')+'</tr>').join('')}
