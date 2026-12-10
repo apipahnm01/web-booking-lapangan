@@ -17,7 +17,7 @@ function printReport(title: string, headers: string[], rows: (string|number)[][]
   const printedAt = new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' });
   popup.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>${safe(title)}</title>
   <style>
-    @page{size:A4 portrait;margin:12mm}
+    @page{size:A4 ${/Booking|Check-in/i.test(title)?'landscape':'portrait'};margin:12mm}
     *{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;color:#1f2937;margin:0;font-size:10px}
     .masthead{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #173b63;padding:0 0 13px;margin-bottom:16px}
     .brand{font-size:22px;font-weight:800;letter-spacing:.6px;color:#173b63}.subtitle{font-size:10px;color:#64748b;margin-top:4px}
@@ -25,9 +25,9 @@ function printReport(title: string, headers: string[], rows: (string|number)[][]
     .period{font-size:11px;color:#475569;margin-bottom:14px}
     .summary{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:12px 0 18px}
     .metric{border:1px solid #d8e0e8;border-radius:4px;padding:9px 11px}.metric-label{font-size:9px;color:#64748b;text-transform:uppercase;letter-spacing:.4px}.metric-value{font-size:13px;font-weight:700;color:#173b63;margin-top:5px}
-    table{width:100%;border-collapse:collapse;font-size:8px;margin-top:8px;table-layout:fixed;overflow-wrap:anywhere}
-    thead{display:table-header-group}th{background:#173b63;color:white;font-weight:700;text-align:left;padding:6px 5px;border:1px solid #173b63;overflow-wrap:anywhere}
-    td{padding:6px 5px;border:1px solid #d9e0e7;vertical-align:top;overflow-wrap:anywhere;word-break:break-word}tbody tr:nth-child(even){background:#f5f8fb}tbody:empty:after{content:'Tidak ada data untuk periode yang dipilih';display:table-cell;padding:16px;text-align:center;color:#64748b}
+    table{width:100%;border-collapse:collapse;font-size:10px;margin-top:8px;table-layout:fixed;overflow-wrap:anywhere}
+    thead{display:table-header-group}th{background:#173b63;color:white;font-weight:700;text-align:left;padding:8px 7px;border:1px solid #173b63;overflow-wrap:anywhere}
+    td{padding:8px 7px;border:1px solid #d9e0e7;vertical-align:top;overflow-wrap:anywhere;word-break:break-word}tbody tr:nth-child(even){background:#f5f8fb}tbody:empty:after{content:'Tidak ada data untuk periode yang dipilih';display:table-cell;padding:16px;text-align:center;color:#64748b}
     .signatures{display:grid;grid-template-columns:1fr 1fr;gap:60px;margin:30px 24px 0;page-break-inside:avoid}
     .sign{text-align:center;color:#374151}.sign-title{font-weight:700;font-size:10px}.sign-space{height:62px}.sign-line{border-top:1px solid #64748b;padding-top:5px;max-width:220px;margin:0 auto}
     .foot{border-top:1px solid #d9e0e7;margin-top:20px;padding-top:7px;display:flex;justify-content:space-between;color:#64748b;font-size:8px}
@@ -76,14 +76,14 @@ export default function AdminReportsPage() {
   const types:{key:ReportType;label:string;icon:typeof ClipboardList}[]=[{key:'bookings',label:'Booking',icon:ClipboardList},{key:'payments',label:'Pembayaran',icon:TrendingUp},{key:'checkins',label:'Check-in',icon:CheckSquare},{key:'customers',label:'Data Customer',icon:Users}];
   const visibleTypes=reportSection==='personal'?types.filter(t=>t.key==='customers'):types.filter(t=>t.key!=='customers');
   const reportRows: (string|number)[][] = reportType==='bookings'
-    ? filteredBookings.map(b=>[b.token,b.courtName,b.date,`${b.startTime}-${b.endTime}`,b.duration+' jam',formatRupiah(b.totalPrice),b.status,b.paymentMethod])
+    ? filteredBookings.map(b=>[b.token,b.customerName,b.courtName,b.date,`${b.startTime}-${b.endTime}`,b.duration+' jam',formatRupiah(b.totalPrice),b.status,b.paymentMethod])
     : reportType==='payments'
-    ? filteredPayments.map(p=>[p.bookingToken,formatRupiah(p.amount),p.method,p.status,new Date(p.createdAt).toLocaleString('id-ID')])
+    ? filteredPayments.map(p=>[p.bookingToken,bookings.find(b=>b.token===p.bookingToken)?.customerName || '—',formatRupiah(p.amount),p.method,p.status,new Date(p.createdAt).toLocaleString('id-ID')])
     : reportType==='checkins'
     ? filteredCheckIns.map(c=>[c.bookingToken,c.customerName,c.courtName,c.date,`${c.startTime}-${c.endTime}`,new Date(c.checkedInAt).toLocaleString('id-ID')])
     : customers.map(c=>[c.name,c.phone,c.email,c.bookings,formatRupiah(c.totalSpent)]);
-  const reportHeaders=reportType==='bookings'?['Kode','Lapangan','Tanggal','Jam','Durasi','Total','Status','Metode']
-    :reportType==='payments'?['Kode Booking','Jumlah','Metode','Status','Tanggal']
+  const reportHeaders=reportType==='bookings'?['Kode','Customer','Lapangan','Tanggal','Jam','Durasi','Total','Status','Metode']
+    :reportType==='payments'?['Kode Booking','Customer','Jumlah','Metode','Status','Tanggal']
     :reportType==='checkins'?['Kode Booking','Customer','Lapangan','Tanggal','Jam','Check-in Pada']
     :['Nama','HP','Email','Total Booking','Total Belanja'];
   function handleExport(){exportToCSV(`laporan-${reportType}-${periodLabel.replace(/[^a-z0-9]/gi,'-')}.csv`,reportHeaders,reportRows);}
