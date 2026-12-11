@@ -6,6 +6,21 @@ import { FileBarChart, Download, TrendingUp, ClipboardList, Users, CheckSquare, 
 type ReportType = 'bookings'|'payments'|'checkins'|'customers';
 type PeriodType = 'day'|'month'|'year';
 type ReportSection = 'reports'|'personal';
+function formatDateDMY(value:string) {
+  if(!value) return '—';
+  const date=value.slice(0,10);
+  const parts=date.split('-');
+  if(parts.length===3 && parts[0].length===4) return `${parts[2]}/${parts[1]}/${parts[0]}`;
+  const parsed=new Date(value);
+  return Number.isNaN(parsed.getTime()) ? value : parsed.toLocaleDateString('id-ID');
+}
+function formatDateTimeDMY(value:string) {
+  if(!value) return '—';
+  const parsed=new Date(value);
+  if(Number.isNaN(parsed.getTime())) return value;
+  return `${formatDateDMY(parsed.toISOString())} ${parsed.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}`;
+}
+
 
 function printReport(title: string, headers: string[], rows: (string|number)[][], summary: string[]) {
   const popup = window.open('', '_blank', 'width=1100,height=800');
@@ -14,7 +29,7 @@ function printReport(title: string, headers: string[], rows: (string|number)[][]
     return;
   }
   const safe = (value: string|number) => String(value).replace(/[&<>"]/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[char] || char));
-  const printedAt = new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' });
+  const printedAt = formatDateTimeDMY(new Date().toISOString());
   popup.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>${safe(title)}</title>
   <style>
     @page{size:A4 ${/Data Customer/i.test(title)?'portrait':'landscape'};margin:12mm}
@@ -48,7 +63,7 @@ function printReport(title: string, headers: string[], rows: (string|number)[][]
 function printCompleteReport(period:string, bookingRows:(string|number)[][], paymentRows:(string|number)[][], checkinRows:(string|number)[][], revenueRows:(string|number)[][], metrics:string[], dailyRows:(string|number)[][]) {
  const popup=window.open('','_blank','width=1100,height=800'); if(!popup){alert('Izinkan pop-up browser untuk mencetak laporan.');return;}
  const safe=(v:string|number)=>String(v).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]||ch));
- const printed=new Date().toLocaleString('id-ID',{dateStyle:'long',timeStyle:'short'});
+ const printed=formatDateTimeDMY(new Date().toISOString());
  const table=(title:string,heads:string[],rows:(string|number)[][])=>'<h2>'+safe(title)+'</h2><table><thead><tr>'+heads.map(h=>'<th>'+safe(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(v=>'<td>'+safe(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
  popup.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>SportFutsal Laporan ${safe(period)}</title><style>
  @page{size:A4 portrait;margin:12mm}*{box-sizing:border-box}body{font:11px Arial,sans-serif;color:#1f2937;margin:0}.masthead{display:flex;justify-content:space-between;border-bottom:3px solid #173b63;padding-bottom:12px;margin-bottom:16px}.brand{font-size:22px;font-weight:800;color:#173b63}.meta,.subtitle{font-size:10px;color:#64748b;margin-top:4px}.meta{text-align:right;line-height:1.6}h1{font-size:19px;margin:0 0 8px}h2{font-size:15px;color:#173b63;margin:20px 0 9px;break-after:avoid}.metrics{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}.metric{border:1px solid #d8e0e8;padding:9px 12px;font-size:11px;font-weight:bold}table{width:100%;border-collapse:collapse;table-layout:auto;font-size:10.5px;margin:8px 0 18px}thead{display:table-header-group}tr{break-inside:avoid;page-break-inside:avoid}th{background:#173b63;color:#fff;padding:8px 6px;border:1px solid #173b63;text-align:left;font-size:10.5px}td{padding:8px 6px;border:1px solid #d9e0e7;vertical-align:top;overflow-wrap:anywhere;word-break:break-word}tbody tr:nth-child(even){background:#f5f8fb}.conclusion{margin-top:24px;border:1px solid #d8e0e8;padding:14px;line-height:1.6}.sign-page{margin-top:30px;padding-top:8px;break-inside:avoid;page-break-inside:avoid}.signatures{display:grid;grid-template-columns:1fr 1fr;gap:60px;margin:0 25px}.sign{text-align:center}.role{font-weight:bold}.space{height:58px}.line{border-top:1px solid #555;padding-top:6px;max-width:230px;margin:auto}.foot{font-size:8px;color:#64748b;border-top:1px solid #ddd;padding-top:7px;margin-top:18px}@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body>
@@ -85,25 +100,25 @@ export default function AdminReportsPage() {
   const filteredPaid=filteredBookings.filter(b=>b.status==='paid'||b.status==='checked_in');
   const filteredPayments=payments.filter(p=>matchesPeriod(p.createdAt));
   const filteredCheckIns=checkIns.filter(c=>matchesPeriod(c.date));
-  const periodLabel=periodType==='day'?selectedDate:periodType==='month'?new Date(selectedYear,selectedMonth-1,1).toLocaleDateString('id-ID',{month:'long',year:'numeric'}):String(selectedYear);
+  const periodLabel=periodType==='day'?formatDateDMY(selectedDate):periodType==='month'?new Date(selectedYear,selectedMonth-1,1).toLocaleDateString('id-ID',{month:'long',year:'numeric'}):String(selectedYear);
   const totalRevenue=filteredPaid.reduce((sum,b)=>sum+b.totalPrice,0);
   const monthlyRevenue=Array.from({length:12},(_,month)=>{const rows=paidBookings.filter(b=>{const d=b.date||'';return d.slice(0,4)===String(selectedYear)&&Number(d.slice(5,7))===month+1;});return {month:new Date(selectedYear,month,1).toLocaleDateString('id-ID',{month:'long'}),count:rows.length,total:rows.reduce((sum,b)=>sum+b.totalPrice,0)};});
   const revenueByCourt=courts.map(c=>{const rows=paidBookings.filter(b=>b.courtId===c.id);return {name:c.name,count:rows.length,revenue:rows.reduce((s,b)=>s+b.totalPrice,0)};});
   const types:{key:ReportType;label:string;icon:typeof ClipboardList}[]=[{key:'bookings',label:'Booking',icon:ClipboardList},{key:'payments',label:'Pembayaran',icon:TrendingUp},{key:'checkins',label:'Check-in',icon:CheckSquare},{key:'customers',label:'Data Customer',icon:Users}];
   const visibleTypes=reportSection==='personal'?types.filter(t=>t.key==='customers'):types.filter(t=>t.key!=='customers');
   const reportRows: (string|number)[][] = reportType==='bookings'
-    ? filteredBookings.map(b=>[b.token,b.customerName,b.courtName,b.date,`${b.startTime}-${b.endTime}`,b.duration+' jam',formatRupiah(b.totalPrice),b.status,b.paymentMethod])
+    ? filteredBookings.map(b=>[b.token,b.customerName,b.courtName,formatDateDMY(b.date),`${b.startTime}-${b.endTime}`,b.duration+' jam',formatRupiah(b.totalPrice),b.status,b.paymentMethod])
     : reportType==='payments'
-    ? filteredPayments.map(p=>[p.bookingToken,bookings.find(b=>b.token===p.bookingToken)?.customerName || '—',formatRupiah(p.amount),p.method,p.status,new Date(p.createdAt).toLocaleString('id-ID')])
+    ? filteredPayments.map(p=>[p.bookingToken,bookings.find(b=>b.token===p.bookingToken)?.customerName || '—',formatRupiah(p.amount),p.method,p.status,formatDateTimeDMY(p.createdAt)])
     : reportType==='checkins'
-    ? filteredCheckIns.map(c=>[c.bookingToken,c.customerName,c.courtName,c.date,`${c.startTime}-${c.endTime}`,new Date(c.checkedInAt).toLocaleString('id-ID')])
+    ? filteredCheckIns.map(c=>[c.bookingToken,c.customerName,c.courtName,formatDateDMY(c.date),`${c.startTime}-${c.endTime}`,formatDateTimeDMY(c.checkedInAt)])
     : customers.map(c=>[c.name,c.phone,c.email,c.bookings,formatRupiah(c.totalSpent)]);
   const reportHeaders=reportType==='bookings'?['Kode','Customer','Lapangan','Tanggal','Jam','Durasi','Total','Status','Metode']
     :reportType==='payments'?['Kode Booking','Customer','Jumlah','Metode','Status','Tanggal']
     :reportType==='checkins'?['Kode Booking','Customer','Lapangan','Tanggal','Jam','Check-in Pada']
     :['Nama','HP','Email','Total Booking','Total Belanja'];
   function handleExport(){exportToCSV(`laporan-${reportType}-${periodLabel.replace(/[^a-z0-9]/gi,'-')}.csv`,reportHeaders,reportRows);}
-  function handleExportPDF(){const dailyRows=Array.from(new Set(filteredBookings.map(b=>b.date))).sort().map(date=>{const dayRows=filteredBookings.filter(b=>b.date===date);const paid=dayRows.filter(b=>b.status==='paid'||b.status==='checked_in');return [date,dayRows.length,paid.length,formatRupiah(paid.reduce((sum,b)=>sum+b.totalPrice,0))];});printCompleteReport(periodLabel,filteredBookings.map(b=>[b.token,b.customerName,b.courtName,b.date,`${b.startTime}-${b.endTime}`,b.duration+' jam',formatRupiah(b.totalPrice),b.status,b.paymentMethod]),filteredPayments.map(p=>[p.bookingToken,bookings.find(b=>b.token===p.bookingToken)?.customerName||'—',formatRupiah(p.amount),p.method,p.status,new Date(p.createdAt).toLocaleString('id-ID')]),filteredCheckIns.map(c=>[c.bookingToken,c.customerName,c.courtName,c.date,`${c.startTime}-${c.endTime}`,new Date(c.checkedInAt).toLocaleString('id-ID')]),monthlyRevenue.map(m=>[m.month,selectedYear,m.count,formatRupiah(m.total)]),[formatRupiah(totalRevenue),`${filteredBookings.length} total booking`,`${filteredPaid.length} booking lunas`],dailyRows);}
+  function handleExportPDF(){const dailyRows=Array.from(new Set(filteredBookings.map(b=>b.date))).sort().map(date=>{const dayRows=filteredBookings.filter(b=>b.date===date);const paid=dayRows.filter(b=>b.status==='paid'||b.status==='checked_in');return [formatDateDMY(date),dayRows.length,paid.length,formatRupiah(paid.reduce((sum,b)=>sum+b.totalPrice,0))];});printCompleteReport(periodLabel,filteredBookings.map(b=>[b.token,b.customerName,b.courtName,b.date,`${b.startTime}-${b.endTime}`,b.duration+' jam',formatRupiah(b.totalPrice),b.status,b.paymentMethod]),filteredPayments.map(p=>[p.bookingToken,bookings.find(b=>b.token===p.bookingToken)?.customerName||'—',formatRupiah(p.amount),p.method,p.status,new Date(p.createdAt).toLocaleString('id-ID')]),filteredCheckIns.map(c=>[c.bookingToken,c.customerName,c.courtName,c.date,`${c.startTime}-${c.endTime}`,new Date(c.checkedInAt).toLocaleString('id-ID')]),monthlyRevenue.map(m=>[m.month,selectedYear,m.count,formatRupiah(m.total)]),[formatRupiah(totalRevenue),`${filteredBookings.length} total booking`,`${filteredPaid.length} booking lunas`],dailyRows);}
   function handleExportAll(){exportToCSV('laporan-ringkasan.csv',['Metrik','Nilai'],[['Total Pendapatan',totalRevenue],['Total Booking',filteredBookings.length],['Booking Lunas',filteredPaid.length],['Total Check-in',filteredCheckIns.length],['Total Customer',customers.length],...revenueByCourt.map(r=>[`Pendapatan ${r.name}`,r.revenue])]);}
   function handleExportMonthly(){exportToCSV(`rekap-pendapatan-${selectedYear}.csv`,['Bulan','Tahun','Jumlah Booking Lunas','Total Pendapatan'],monthlyRevenue.map(m=>[m.month,selectedYear,m.count,m.total]));}
   function handleExportRevenuePDF(){printReport(`Rekap Pendapatan Tahunan ${selectedYear}`,['Bulan','Tahun','Booking Lunas','Total Pendapatan'],monthlyRevenue.map(m=>[m.month,selectedYear,m.count,formatRupiah(m.total)]),[`Periode: Tahun ${selectedYear}`,`Total Booking Lunas: ${monthlyRevenue.reduce((sum,m)=>sum+m.count,0)}`,`Total Pendapatan: ${formatRupiah(monthlyRevenue.reduce((sum,m)=>sum+m.total,0))}`,`12 bulan: Januari–Desember`]);}
